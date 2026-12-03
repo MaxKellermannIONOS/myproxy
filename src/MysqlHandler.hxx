@@ -41,7 +41,9 @@ public:
 	 * @param payload the payload (or the beginning of the payload
 	 * if the payload is too large)
 	 * @param complete false if the payload is incomplete (because
-	 * it does not fit into the input buffer)
+	 * it does not fit into the input buffer or because it is
+	 * continued by more frames, which are not submitted to this
+	 * method)
 	 */
 	virtual Result OnMysqlPacket(unsigned number, std::span<const std::byte> payload,
 				     bool complete) noexcept = 0;

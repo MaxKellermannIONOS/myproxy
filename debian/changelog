@@ -1,6 +1,7 @@
 cm4all-myproxy (0.38) unstable; urgency=low
 
   * lua/pg: fix crash after query cancellation
+  * don't interpret continuation frames of large packets (16 MiB) as commands
 
  --   
 

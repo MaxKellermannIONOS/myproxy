@@ -187,6 +187,11 @@ public:
 	}
 };
 
+/**
+ * A packet with this payload length is continued by the next frame.
+ */
+static constexpr std::size_t MAX_PACKET_LENGTH = 0xffffff;
+
 struct PacketHeader {
 	Int3 length;
 	uint8_t number;

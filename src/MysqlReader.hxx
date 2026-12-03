@@ -7,6 +7,9 @@
 #include <cstddef>
 #include <span>
 
+#include <cstddef>
+#include <cstdint>
+
 class MysqlHandler;
 class BufferedSocket;
 
@@ -23,6 +26,16 @@ class MysqlReader {
 	 * The remaining number of bytes to ignore (after #remaining).
 	 */
 	std::size_t ignore_remaining = 0;
+
+	/**
+	 * What to do with the next frame because it continues a
+	 * packet of #Mysql::MAX_PACKET_LENGTH bytes?
+	 */
+	enum class Continuation : uint_least8_t {
+		NONE,
+		FORWARD,
+		IGNORE,
+	} continuation = Continuation::NONE;
 
 public:
 	explicit constexpr MysqlReader(MysqlHandler &_handler) noexcept

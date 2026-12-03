@@ -52,9 +52,24 @@ MysqlReader::Process(BufferedSocket &socket) noexcept
 			/* need more data to complete the header */
 			return ProcessResult::MORE;
 
-		auto payload = src.subspan(sizeof(header));
-
 		const std::size_t total_payload_size = header.GetLength();
+		const std::size_t total_packet_size = sizeof(header) + total_payload_size;
+		const bool more_frames = total_payload_size == Mysql::MAX_PACKET_LENGTH;
+
+		if (continuation != Continuation::NONE) {
+			/* handle this continuation frame like the
+			   frame it continues */
+			if (continuation == Continuation::FORWARD)
+				forward_remaining += total_packet_size;
+			else
+				ignore_remaining = total_packet_size;
+
+			if (!more_frames)
+				continuation = Continuation::NONE;
+			continue;
+		}
+
+		auto payload = src.subspan(sizeof(header));
 
 		bool complete = true;
 		if (payload.size() < total_payload_size)
@@ -67,11 +82,12 @@ MysqlReader::Process(BufferedSocket &socket) noexcept
 			   hold more */
 			return ProcessResult::MORE;
 
-		const std::size_t total_packet_size = sizeof(header) + total_payload_size;
-
-		switch (handler.OnMysqlPacket(header.number, payload, complete)) {
+		switch (handler.OnMysqlPacket(header.number, payload,
+					      complete && !more_frames)) {
 		case MysqlHandler::Result::FORWARD:
 			forward_remaining += total_packet_size;
+			if (more_frames)
+				continuation = Continuation::FORWARD;
 			break;
 
 		case MysqlHandler::Result::BLOCKING:
@@ -100,6 +116,8 @@ MysqlReader::Process(BufferedSocket &socket) noexcept
 
 		case MysqlHandler::Result::IGNORE:
 			ignore_remaining = total_packet_size;
+			if (more_frames)
+				continuation = Continuation::IGNORE;
 			break;
 
 		case MysqlHandler::Result::CLOSED:
