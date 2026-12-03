@@ -380,7 +380,7 @@ Connection::OnChangeUser(uint_least8_t sequence_id,
 
 MysqlHandler::Result
 Connection::OnMysqlPacket(unsigned number, std::span<const std::byte> payload,
-			  [[maybe_unused]] bool complete) noexcept
+			  bool complete) noexcept
 try {
 	++stats.n_client_packets_received;
 
@@ -409,6 +409,16 @@ try {
 	ExpectServerResponse(number);
 
 	const auto cmd = static_cast<Mysql::Command>(payload.front());
+
+	if (!complete &&
+	    (cmd == Mysql::Command::INIT_DB || cmd == Mysql::Command::CHANGE_USER)) {
+		/* we can only handle these if the whole packet fits
+		   into the input buffer */
+		AbortErr(number + 1,
+			 Mysql::ErrorCode::NET_PACKET_TOO_LARGE, "08S01"sv,
+			 "Packet too large"sv);
+		return Result::CLOSED;
+	}
 
 	switch (cmd) {
 	case Mysql::Command::OK:

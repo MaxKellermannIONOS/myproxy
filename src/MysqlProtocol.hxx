@@ -32,6 +32,7 @@ enum class ErrorCode : uint_least16_t {
 	DBACCESS_DENIED_ERROR = 1044,
 	ACCESS_DENIED_ERROR = 1045,
 	UNKNOWN_COM_ERROR = 1047,
+	NET_PACKET_TOO_LARGE = 1153,
 };
 
 /**
